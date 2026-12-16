@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LudoVerse - Multiplayer Ludo</title>
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="brand" id="brandHome" aria-label="LudoVerse home">
+    <span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <span class="brand-name">LudoVerse</span>
+  </button>
+  <button class="btn btn-small" id="btnHelp" aria-haspopup="dialog">How to Play</button>
+</header>
+
+<main>
+<!-- ============ Screen 1: Landing ============ -->
+<section id="screen-home" class="screen active">
+  <div class="split">
+    <div class="board-wrap"><div class="hero-board" id="heroBoard" aria-hidden="true"></div></div>
+    <aside class="side menu-panel">
+      <div class="side-head">
+        <h1 class="side-title">LUDOVERSE</h1>
+        <span class="side-sub">Multiplayer Ludo</span>
+      </div>
+
+      <div class="menu-group">
+        <h3>Play with friends</h3>
+        <p class="hint">2&ndash;4 players on separate devices.</p>
+        <button class="btn btn-primary btn-block" id="homePlay">Play Now</button>
+        <div class="btn-pair">
+          <button class="btn btn-block" id="homeCreate">Create Room</button>
+          <button class="btn btn-block" id="homeJoin">Join Room</button>
+        </div>
+      </div>
+
+      <div class="menu-group">
+        <h3>Play with AI</h3>
+        <p class="hint">Have no one to play with? Play with AI.</p>
+        <button class="btn btn-block" id="homeAI">Play with AI</button>
+      </div>
+
+      <div class="menu-group">
+        <h3>Rankings</h3>
+        <button class="btn btn-block" id="homeBoard">Leaderboard</button>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ============ Screen 2: Create / Join ============ -->
+<section id="screen-join" class="screen">
+  <div class="panel narrow">
+    <h2>Get into a game</h2>
+    <label class="field">
+      <span>Your name</span>
+      <input id="nameInput" maxlength="16" autocomplete="off" placeholder="e.g. Sameer">
+    </label>
+    <label class="field hidden" id="serverField">
+      <span>Server address (page opened as a file)</span>
+      <input id="serverInput" value="localhost:8080" autocomplete="off">
+    </label>
+
+    <div class="choice" id="choiceCreate">
+      <div><h3>Create a room</h3><p>Get a 4-letter code and share it with friends.</p></div>
+      <button class="btn btn-primary" id="btnCreate">Create Room</button>
+    </div>
+    <div class="choice" id="choiceJoin">
+      <div><h3>Join with a code</h3><p>Ask the host for their room code.</p></div>
+      <div class="inline">
+        <input id="codeInput" class="code-input" maxlength="4" autocomplete="off" placeholder="ABCD" aria-label="Room code">
+        <button class="btn btn-primary" id="btnJoin">Join</button>
+      </div>
+    </div>
+    <div class="choice" id="choiceQueue">
+      <div><h3>Quick match</h3><p>Wait in line; the server groups players first come, first served.</p></div>
+      <button class="btn btn-primary" id="btnQueue">Find Match</button>
+    </div>
+
+    <div id="queuePanel" class="queue-panel hidden">
+      <span class="spinner" aria-hidden="true"></span>
+      <span id="queueText">Waiting for players...</span>
+      <button class="btn btn-small" id="btnLeaveQueue">Cancel</button>
+    </div>
+    <p id="joinError" class="error" role="alert"></p>
+    <button class="btn btn-ghost" id="joinBack">Back</button>
+  </div>
+</section>
+
+<!-- ============ Play with AI ============ -->
+<section id="screen-ai" class="screen">
+  <div class="panel narrow">
+    <h2>Play with AI</h2>
+    <p class="muted">The match starts at once. Ludo AI follows the same rules as you: the server rolls its dice and checks every move it makes.</p>
+    <label class="field">
+      <span>Your name</span>
+      <input id="aiNameInput" maxlength="16" autocomplete="off" placeholder="e.g. Sameer">
+    </label>
+    <div class="field">
+      <span>Opponents</span>
+      <div class="seg" id="aiCountSeg" role="group" aria-label="Number of AI opponents">
+        <button class="seg-btn active" data-count="1">1 AI</button>
+        <button class="seg-btn" data-count="2">2 AIs</button>
+        <button class="seg-btn" data-count="3">3 AIs</button>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-big" id="btnStartAI">Start match</button>
+    <p id="aiError" class="error" role="alert"></p>
+    <button class="btn btn-ghost" id="aiBack">Back</button>
+  </div>
+</section>
+
+<!-- ============ Screen 3: Lobby ============ -->
+<section id="screen-lobby" class="screen">
+  <div class="panel narrow">
+    <div class="lobby-head">
+      <div>
+        <div class="muted">Room code</div>
+        <div class="room-code" id="lobbyCode">----</div>
+      </div>
+      <button class="btn" id="btnCopy">Copy code</button>
+    </div>
+    <p class="muted share">Friends on your network can open <strong id="shareUrl"></strong> and join with this code.</p>
+    <div class="count-row"><strong id="lobbyCount">1 / 4</strong> players <span id="lobbyWait" class="waiting">Waiting for players<span class="dots"></span></span></div>
+    <ul class="player-list" id="lobbyPlayers"></ul>
+    <div class="lobby-actions">
+      <button class="btn" id="btnReady">I'm ready</button>
+      <button class="btn btn-primary" id="btnStart">Start Game</button>
+      <button class="btn btn-ghost" id="btnLeaveLobby">Leave Room</button>
+    </div>
+    <p id="lobbyHint" class="muted"></p>
+  </div>
+</section>
+
+<!-- ============ Screen 4: Game ============ -->
+<section id="screen-game" class="screen">
+  <div class="split">
+    <div class="board-wrap"><div id="boardHolder"></div></div>
+    <aside class="side">
+      <div class="side-head">
+        <h2 class="side-title">LUDOVERSE</h2>
+        <span class="side-sub" id="gameMeta">Match</span>
+      </div>
+      <div id="turnBanner" class="turn-banner">-</div>
+      <div class="dice-row">
+        <div id="die" class="die" data-face="1" aria-label="Dice"></div>
+        <button class="btn btn-primary btn-big" id="rollBtn">Roll Dice</button>
+      </div>
+      <p id="statusMsg" class="status-msg" aria-live="polite"></p>
+      <h3>Players</h3>
+      <ul id="gamePlayers" class="game-players"></ul>
+      <h3>Move history</h3>
+      <ol id="historyList" class="history"></ol>
+      <div class="side-foot">
+        <button class="btn" id="btnLeaveGame">Leave Game</button>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ============ Screen 5: Game over ============ -->
+<section id="screen-over" class="screen">
+  <div class="panel narrow center">
+    <h2 id="winnerTitle">Game over</h2>
+    <p id="overMessage" class="muted"></p>
+    <table class="table" id="rankTable"><thead><tr><th>#</th><th>Player</th><th>Home</th><th>Points</th></tr></thead><tbody></tbody></table>
+    <div class="lobby-actions">
+      <button class="btn btn-primary" id="btnAgain">Play Again</button>
+      <button class="btn" id="btnOverBoard">Leaderboard</button>
+      <button class="btn btn-ghost" id="btnOverHome">Return Home</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Screen 6: Leaderboard ============ -->
+<section id="screen-board" class="screen">
+  <div class="panel narrow">
+    <h2>Leaderboard</h2>
+    <table class="table" id="lbTable"><thead><tr><th>#</th><th>Player</th><th>Score</th><th>Wins</th><th>Games</th></tr></thead><tbody></tbody></table>
+    <p id="lbEmpty" class="muted hidden">No games finished yet. Play one!</p>
+    <div class="lobby-actions">
+      <button class="btn" id="btnLbRefresh">Refresh</button>
+      <button class="btn btn-ghost" id="lbBack">Back</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<dialog id="helpDialog" class="modal" aria-labelledby="helpTitle">
+  <div class="modal-head">
+    <h2 id="helpTitle">How to Play</h2>
+    <button class="btn btn-small" id="btnHelpClose" aria-label="Close how to play">Close</button>
+  </div>
+  <div class="modal-body">
+    <ol class="steps">
+      <li><strong>Roll the dice.</strong> The server rolls for you when it is your turn. You need a 6 to bring a token out of its yard.</li>
+      <li><strong>Pick a token.</strong> Glowing tokens are the ones that can legally move. Tap one to move it.</li>
+      <li><strong>Capture.</strong> Land on an opponent and their token goes back to its yard &mdash; unless it stands on a star or a start square.</li>
+      <li><strong>Get home.</strong> Take all four tokens up your coloured path into the centre. An exact roll is needed for the last step.</li>
+    </ol>
+    <h3>Special rules</h3>
+    <ul class="rules">
+      <li>Extra roll for a 6, a capture, or a token reaching home.</li>
+      <li>Three 6s in a row lose the turn.</li>
+      <li>No legal move? The turn passes automatically.</li>
+    </ul>
+  </div>
+</dialog>
+
+<div id="toasts" aria-live="polite"></div>
+
+<script src="js/socket.js"></script>
+<script src="js/autocomplete.js"></script>
+<script src="js/board.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/game.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

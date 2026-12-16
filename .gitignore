@@ -1,0 +1,20 @@
+# Build files
+build/
+*.o
+*.exe
+*.obj
+
+# IDE files
+.vs/
+.vscode/
+.idea/
+
+# Local game data
+names.txt
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.log
