@@ -1,0 +1,5 @@
+# Certificates and private keys are created on YOUR PC and must never be committed or shared.
+*
+!.gitignore
+!make_certs.bat
+!README.txt

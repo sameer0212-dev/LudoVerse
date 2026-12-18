@@ -56,6 +56,8 @@ const UI = (function () {
       const tags = el('span', 'spacer');
       if (p.id === state.hostId) tags.appendChild(el('span', 'tag tag-host', 'host'));
       else tags.appendChild(el('span', 'tag' + (p.ready ? ' tag-ready' : ''), p.ready ? 'ready' : 'not ready'));
+      const mic = (typeof Voice !== 'undefined') ? Voice.badge(p) : null;       // voice chat microphone icon (voice.js)
+      if (mic) tags.appendChild(mic);
       li.appendChild(tags);
       list.appendChild(li);
     });

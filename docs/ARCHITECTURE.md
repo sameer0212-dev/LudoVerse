@@ -95,3 +95,15 @@ every browser kept drawing them (the frontend was doing its job correctly). Now,
 (`board.js` deletes every token element that is not in the new state). The function returns immediately when the player is
 already gone, so calling it twice is harmless. In the lobby (and after a game) a leaving player is simply unlinked from the list.
 A room is deleted when no human player is left.
+
+## Voice chat (WebRTC) – added
+Audio never passes through the server. `client/js/voice.js` creates one `RTCPeerConnection` per other player of the room (mesh, max 3).
+The server (`GameManager::doVoice*`, state in `voice/VoiceRegistry.h`) only relays signaling inside one room:
+- Client→server: `VOICE_JOIN`, `VOICE_LEAVE`, `VOICE_SIGNAL {to, signal}`, `VOICE_MIC {micOn}`.
+- Server→client: `VOICE_PEERS {peers}`, `VOICE_PEER_JOINED`, `VOICE_PEER_LEFT`, `VOICE_PEER_MIC`, `VOICE_SIGNAL {from, signal}`.
+- A `VOICE_SIGNAL` is delivered only when sender and target are voice members of the same room; `from` is set by the server. Leaving a room, disconnecting or deleting the room removes the player (and the room) from the registry and tells room-mates (`VOICE_PEER_LEFT`).
+- Voice messages may be up to 16 KB (SDP); every other message type keeps the 4096-byte limit. Gameplay code and messages are untouched.
+
+### HTTPS for voice chat on other devices
+Browsers require a secure page for `getUserMedia`. The C++ server is unchanged; `tools/https-proxy.js` (Node, no dependencies) terminates TLS with a certificate created locally by mkcert (`setup_https.bat`) and forwards page requests and the WebSocket upgrade (wss -> ws) to the server on the same PC. `client/js/socket.js` already selects `wss://` on `https://` pages, so no client signaling change is needed. Certificates and keys live in `certs/` (git-ignored) and are never shipped.
+

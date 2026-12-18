@@ -34,7 +34,7 @@
   }
 
   // ------------------------------------------------ server -> browser
-  Net.onStatus(function (status) { UI.setConn(status); });
+  Net.onStatus(function (status) { UI.setConn(status); Voice.onConnection(status); });
 
   Net.on('CONNECTED', function (m) {
     S.playerId = m.playerId; S.board = m.board;
@@ -52,10 +52,12 @@
     S.roomCode = m.roomCode; S.overShown = false;
     Game.setContext({ roomCode: S.roomCode, playerId: S.playerId });
     $('queuePanel').classList.add('hidden');
+    Voice.onRoomJoined(S.playerId, S.roomCode);   // voice chat follows the room (no microphone is opened here)
   });
 
   Net.on('GAME_STATE', function (st) {
     S.lastState = st;
+    Voice.onState(st);
     Game.setContext({ roomCode: S.roomCode, playerId: S.playerId });
     if (st.status === 'LOBBY') { S.overShown = false; UI.renderLobby(st, S.playerId); UI.show('lobby'); }
     else if (st.status === 'PLAYING') { S.overShown = false; Game.renderState(st); if (UI.current() !== 'game') UI.show('game'); }
@@ -69,7 +71,7 @@
   Net.on('PLAYER_JOINED', function (m) { UI.toast(m.name + ' joined the room.'); });
   Net.on('PLAYER_LEFT', function (m) { UI.toast(m.name + ' left the room.'); });
 
-  Net.on('LEFT_ROOM', function () { goHome(); });
+  Net.on('LEFT_ROOM', function () { Voice.onRoomLeft(); goHome(); });
 
   Net.on('QUEUE_STATUS', function (m) {
     const panel = $('queuePanel');

@@ -126,6 +126,11 @@
     <p class="muted share">Friends on your network can open <strong id="shareUrl"></strong> and join with this code.</p>
     <div class="count-row"><strong id="lobbyCount">1 / 4</strong> players <span id="lobbyWait" class="waiting">Waiting for players<span class="dots"></span></span></div>
     <ul class="player-list" id="lobbyPlayers"></ul>
+    <div class="voice-bar hidden" data-level="idle">
+      <span class="voice-led" aria-hidden="true"></span>
+      <span class="voice-text" role="status" aria-live="polite"></span>
+      <button type="button" class="btn btn-small voice-action hidden"></button>
+    </div>
     <div class="lobby-actions">
       <button class="btn" id="btnReady">I'm ready</button>
       <button class="btn btn-primary" id="btnStart">Start Game</button>
@@ -152,6 +157,11 @@
       <p id="statusMsg" class="status-msg" aria-live="polite"></p>
       <h3>Players</h3>
       <ul id="gamePlayers" class="game-players"></ul>
+      <div class="voice-bar hidden" data-level="idle">
+        <span class="voice-led" aria-hidden="true"></span>
+        <span class="voice-text" role="status" aria-live="polite"></span>
+        <button type="button" class="btn btn-small voice-action hidden"></button>
+      </div>
       <h3>Move history</h3>
       <ol id="historyList" class="history"></ol>
       <div class="side-foot">
@@ -216,6 +226,8 @@
 <script src="js/autocomplete.js"></script>
 <script src="js/board.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/voice-config.js"></script>
+<script src="js/voice.js"></script>
 <script src="js/game.js"></script>
 <script src="js/app.js"></script>
 </body>

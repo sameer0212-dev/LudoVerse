@@ -244,3 +244,30 @@ input:focus { border-color: var(--brass); outline: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 #lobbyHint { margin: 14px 0 0; font-size: .9rem; }
+
+/* ---------- voice chat (voice.js) ---------- */
+.mic-btn { flex: none; width: 30px; height: 30px; padding: 0; display: inline-grid; place-items: center; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 50%; cursor: pointer; transition: background .15s, border-color .15s, color .15s, box-shadow .15s; }
+.mic-btn svg { width: 16px; height: 16px; display: block; }
+.mic-btn:hover:not(:disabled) { background: var(--ink-3); border-color: rgba(255,255,255,.3); }
+.mic-btn.self { background: var(--ink-3); color: var(--text); }
+.mic-btn.on { color: #8be0b7; border-color: rgba(139,224,183,.55); background: rgba(43,182,115,.14); }
+.mic-btn.off { color: var(--muted); }
+.mic-btn.off.problem { color: #ff9aa0; border-color: rgba(255,154,160,.55); }
+.mic-btn.locmuted { color: #ff9aa0; border-color: rgba(255,154,160,.45); }
+.mic-btn.unavailable, .mic-btn.disabled { opacity: .45; cursor: default; }
+.mic-btn.pending { animation: micwait 1.1s ease-in-out infinite; }
+.mic-btn.speaking { border-color: var(--brass); color: var(--brass); box-shadow: 0 0 0 3px rgba(226,176,74,.35); }
+@keyframes micwait { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+.game-players .mic-btn { margin-left: auto; }
+.game-players .mic-btn + .home { margin-left: 4px; }
+.player-list .spacer { align-items: center; }
+
+.voice-bar { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 8px 12px; border-radius: 4px; background: var(--ink); border-left: 4px solid var(--vc, var(--line)); font-size: .85rem; color: #c8ccea; }
+.voice-bar .voice-text { flex: 1; min-width: 0; }
+.voice-led { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--vc, var(--line)); }
+.voice-bar[data-level="ok"] { --vc: var(--c1); }
+.voice-bar[data-level="connecting"] { --vc: var(--brass); }
+.voice-bar[data-level="connecting"] .voice-led { background: transparent; width: 14px; height: 14px; border: 3px solid var(--line); border-top-color: var(--brass); animation: spin 1s linear infinite; }
+.voice-bar[data-level="error"] { --vc: var(--c0); }
+.voice-bar[data-level="error"] .voice-text { color: #ff9aa0; }
+@media (max-width: 900px) { .mic-btn { width: 36px; height: 36px; } .mic-btn svg { width: 18px; height: 18px; } }

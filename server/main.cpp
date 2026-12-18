@@ -88,6 +88,7 @@ int main(int argc, char** argv) {
         cout << "  On other devices:  http://" << lan << ":" << port << "   (same Wi-Fi / network)\n";
     else
         cout << "  On other devices:  no network found - connect to Wi-Fi and restart the server\n";
+    cout << "  Voice chat: the microphone works on localhost; other devices need HTTPS (run start_https.bat, see README).\n";
     cout << "\n" << loadedNames << " saved player names loaded. Press Ctrl+C to stop.\n\n" << flush;
 
     server.run();

@@ -138,13 +138,19 @@ vector<Outgoing> GameManager::onMessage(int connId, const string& text) {
     ClientInfo* c = findClient(connId);
     if (!c) return out;
 
-    if (text.size() > 4096) { send(out, connId, Msg::makeError("Message too large.")); return out; }
+    // Gameplay messages stay limited to 4096 bytes. Only voice signaling (WebRTC SDP) may be larger.
+    const size_t MAX_VOICE_MESSAGE = 16384;
+    if (text.size() > MAX_VOICE_MESSAGE) { send(out, connId, Msg::makeError("Message too large.")); return out; }
     Json m;
     if (!Json::parse(text, m) || !m.isObject() || !m.get("type").isString()) {
         send(out, connId, Msg::makeError("Invalid message: expected a JSON object with a type."));
         return out;
     }
     string type = m.get("type").asString();
+    if (text.size() > 4096 && type.compare(0, 6, "VOICE_") != 0) {
+        send(out, connId, Msg::makeError("Message too large."));
+        return out;
+    }
 
     // Security: the server knows who you are from the CONNECTION. If the client
     // claims a different playerId / roomCode we refuse.
@@ -173,6 +179,10 @@ vector<Outgoing> GameManager::onMessage(int connId, const string& text) {
     else if (type == Msg::CREATE_AI_ROOM) doCreateAIRoom(*c, m, out);
     else if (type == Msg::GET_LEADERBOARD) send(out, connId, leaderboardJson());
     else if (type == Msg::GET_NAME_SUGGESTIONS) doGetNameSuggestions(*c, m, out);
+    else if (type == Msg::VOICE_JOIN) doVoiceJoin(*c, out);
+    else if (type == Msg::VOICE_LEAVE) doVoiceLeave(*c, out);
+    else if (type == Msg::VOICE_SIGNAL) doVoiceSignal(*c, m, out);
+    else if (type == Msg::VOICE_MIC) doVoiceMic(*c, m, out);
     else send(out, connId, Msg::makeError("Unknown message type: " + type.substr(0, 30)));
     return out;
 }
@@ -224,11 +234,13 @@ void GameManager::doLeaveRoom(ClientInfo& c, Out& out, bool notifyLeaver) {
     Player* p = room->findPlayer(c.playerId);
     string leavingName = p ? p->name : c.name;
 
+    voiceCleanup(c, out);                         // close this player's voice chat first (peers hear VOICE_PEER_LEFT)
     room->removePlayer(c.playerId);
     c.roomCode.clear();
     if (notifyLeaver) send(out, c.connId, Msg::make(Msg::LEFT_ROOM));
 
     if (room->humanCount() == 0) {                // no human left (an AI alone cannot play): delete the room
+        voice.dropRoom(room->code());             // a closed room leaves nothing behind in the voice registry
         rooms.erase(room->code());
         delete room;
         return;
@@ -452,4 +464,90 @@ void GameManager::runAIStep(GameRoom* room, long long nowMs, Out& out) {
         sendState(out, room);
         finishIfNeeded(room, out);
     }
+}
+
+// ------------------------------------------------------------ voice chat signaling
+// The audio itself flows directly between browsers (WebRTC). The server only passes small
+// JSON messages (SDP offers/answers and ICE candidates) between players of the SAME room.
+// Who a message comes from is taken from the CONNECTION, never from the message.
+
+// Sends msg to every voice member of the room (except exceptId).
+void GameManager::voiceTellRoom(Out& out, GameRoom* room, const Json& msg, const string& exceptId) {
+    string text = msg.dump();
+    for (PlayerNode* node = room->playerList().getHead(); node != nullptr; node = node->next) {
+        const Player& p = node->data;
+        if (!p.connected || p.isAI || p.id == exceptId || !voice.isMember(p.id)) continue;
+        Outgoing o;
+        o.connId = p.connId;
+        o.text = text;
+        out.push_back(o);
+    }
+}
+
+// VOICE_JOIN: the browser tells the server it takes part in this room's voice chat.
+// The newcomer gets the list of the others (VOICE_PEERS) and starts the connections to them;
+// the others hear VOICE_PEER_JOINED. No microphone is involved yet.
+void GameManager::doVoiceJoin(ClientInfo& c, Out& out) {
+    GameRoom* room = findRoom(c.roomCode);
+    if (!room) { send(out, c.connId, Msg::makeError("Join a room before using voice chat.")); return; }
+    voice.join(c.playerId, room->code());
+
+    Json peers = Json::array();
+    vector<string> others = voice.peersOf(c.playerId);
+    for (size_t i = 0; i < others.size(); i++) {
+        if (!room->hasPlayer(others[i])) continue;
+        Json e = Json::object();
+        e.set("playerId", others[i]);
+        e.set("micOn", voice.micOn(others[i]));
+        peers.push(e);
+    }
+    Json list = Msg::make(Msg::VOICE_PEERS);
+    list.set("roomCode", room->code());
+    list.set("peers", peers);
+    send(out, c.connId, list);
+
+    Json notice = Msg::make(Msg::VOICE_PEER_JOINED);
+    notice.set("playerId", c.playerId);
+    notice.set("micOn", false);
+    voiceTellRoom(out, room, notice, c.playerId);
+}
+
+void GameManager::doVoiceLeave(ClientInfo& c, Out& out) {
+    voiceCleanup(c, out);
+}
+
+// Forget the player's voice state and tell room-mates to close their connection to them.
+void GameManager::voiceCleanup(ClientInfo& c, Out& out) {
+    if (!voice.leave(c.playerId)) return;
+    GameRoom* room = findRoom(c.roomCode);
+    if (!room) return;
+    Json notice = Msg::make(Msg::VOICE_PEER_LEFT);
+    notice.set("playerId", c.playerId);
+    voiceTellRoom(out, room, notice, c.playerId);
+}
+
+// VOICE_SIGNAL {to, signal}: relay to ONE player, only if both are voice members of the same room.
+void GameManager::doVoiceSignal(ClientInfo& c, const Json& m, Out& out) {
+    string to = m.get("to").asString();
+    const Json& signal = m.get("signal");
+    if (to.empty() || !signal.isObject() || to == c.playerId) return;           // malformed: ignore quietly
+    GameRoom* room = findRoom(c.roomCode);
+    if (!room || !voice.sameRoom(c.playerId, to) || !room->hasPlayer(to)) return;   // other room / unknown: drop
+    Player* target = room->findPlayer(to);
+    if (!target || !target->connected || target->isAI) return;
+
+    Json relay = Msg::make(Msg::VOICE_SIGNAL);
+    relay.set("from", c.playerId);               // set by the server, so it cannot be faked
+    relay.set("signal", signal);
+    send(out, target->connId, relay);
+}
+
+// VOICE_MIC {micOn}: tell the room-mates whether this player's microphone is on (for the icons).
+void GameManager::doVoiceMic(ClientInfo& c, const Json& m, Out& out) {
+    GameRoom* room = findRoom(c.roomCode);
+    if (!room || !voice.setMic(c.playerId, m.get("micOn").asBool(false))) return;
+    Json notice = Msg::make(Msg::VOICE_PEER_MIC);
+    notice.set("playerId", c.playerId);
+    notice.set("micOn", voice.micOn(c.playerId));
+    voiceTellRoom(out, room, notice, c.playerId);
 }

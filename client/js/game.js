@@ -82,6 +82,8 @@ const Game = (function () {
       li.appendChild(UI.dot(p.seat));
       li.appendChild(UI.el('span', '', p.name + (p.id === ctx.playerId ? ' (you)' : '') + (p.connected ? '' : ' - left')));
       if (p.isAI) li.appendChild(UI.el('span', 'tag tag-ai', 'AI'));
+      const mic = (typeof Voice !== 'undefined') ? Voice.badge(p) : null;       // voice chat microphone icon (voice.js)
+      if (mic) li.appendChild(mic);
       li.appendChild(UI.el('span', 'home', p.home + '/4 home'));
       list.appendChild(li);
     });

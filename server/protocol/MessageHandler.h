@@ -22,6 +22,11 @@ namespace Msg {
     const char* const GET_LEADERBOARD = "GET_LEADERBOARD";
     const char* const PING = "PING";
     const char* const GET_NAME_SUGGESTIONS = "GET_NAME_SUGGESTIONS";   // {prefix} -> NAME_SUGGESTIONS
+    // ---- voice chat signaling (WebRTC audio itself never passes through the server) ----
+    const char* const VOICE_JOIN = "VOICE_JOIN";       // "my browser takes part in this room's voice chat"
+    const char* const VOICE_LEAVE = "VOICE_LEAVE";     // "I leave the voice chat"
+    const char* const VOICE_SIGNAL = "VOICE_SIGNAL";   // {to, signal:{kind, ...}} relayed to one room-mate
+    const char* const VOICE_MIC = "VOICE_MIC";         // {micOn} -> room-mates see my microphone state
     // ---- server -> client ----
     const char* const CONNECTED = "CONNECTED";
     const char* const ROOM_JOINED = "ROOM_JOINED";
@@ -35,6 +40,10 @@ namespace Msg {
     const char* const QUEUE_STATUS = "QUEUE_STATUS";
     const char* const PONG = "PONG";
     const char* const NAME_SUGGESTIONS = "NAME_SUGGESTIONS";           // {prefix, names: [...]}
+    const char* const VOICE_PEERS = "VOICE_PEERS";                     // {peers:[{playerId, micOn}]} sent to a new voice member
+    const char* const VOICE_PEER_JOINED = "VOICE_PEER_JOINED";         // {playerId, micOn}
+    const char* const VOICE_PEER_LEFT = "VOICE_PEER_LEFT";             // {playerId}
+    const char* const VOICE_PEER_MIC = "VOICE_PEER_MIC";               // {playerId, micOn}
     const char* const ERROR_MSG = "ERROR";
 
     inline Json make(const char* type) {

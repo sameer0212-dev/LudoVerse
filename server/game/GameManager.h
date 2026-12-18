@@ -16,6 +16,7 @@
 #include "../dsa/IntQueue.h"
 #include "../dsa/MaxHeap.h"
 #include "../dsa/NameTrie.h"
+#include "../voice/VoiceRegistry.h"
 #include "../protocol/MessageHandler.h"
 
 struct Outgoing {
@@ -50,12 +51,14 @@ public:
     GameRoom* findRoom(const std::string& code) const;
     const MaxHeap& board() const { return leaderboard; }
     int aiFailures() const { return aiFailureCount; }   // AI moves the server refused (must stay 0)
+    int voiceMemberCount() const { return voice.size(); }   // players currently in a voice chat
 
 private:
     ClientLinkedList clients;
     IntQueue matchQueue;
     MaxHeap leaderboard;
     NameTrie playerNames;                     // every name ever used (for autocomplete)
+    VoiceRegistry voice;                      // voice-chat signaling bookkeeping (no audio here)
     std::string namesFilePath;                // "" = keep names in memory only (tests)
     std::map<std::string, GameRoom*> rooms;   // room lookup by code
     BoardArray layout;                        // sent to browsers once
@@ -88,6 +91,14 @@ private:
     void doCreateAIRoom(ClientInfo& c, const Json& m, Out& out);
     void doGetNameSuggestions(ClientInfo& c, const Json& m, Out& out);
     void rememberPlayerName(const ClientInfo& c);
+
+    // ---- voice chat signaling (WebRTC): only relays small JSON messages inside one room ----
+    void doVoiceJoin(ClientInfo& c, Out& out);
+    void doVoiceLeave(ClientInfo& c, Out& out);
+    void doVoiceSignal(ClientInfo& c, const Json& m, Out& out);
+    void doVoiceMic(ClientInfo& c, const Json& m, Out& out);
+    void voiceTellRoom(Out& out, GameRoom* room, const Json& msg, const std::string& exceptId);
+    void voiceCleanup(ClientInfo& c, Out& out);   // the player left the room / disconnected
     void runAIStep(GameRoom* room, long long nowMs, Out& out);
 
     void joinRoom(ClientInfo& c, GameRoom* room, Out& out);
